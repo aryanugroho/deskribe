@@ -1,0 +1,24 @@
+# Deskribe Drift Check — GitLab CI Template
+#
+# Add this to your .gitlab-ci.yml or include it as a template.
+# Adjust DESKRIBE_GENERATE_CMD to match your project's startup command.
+
+variables:
+  DESKRIBE_GENERATE_CMD: "go run main.go"
+
+deskribe:drift-check:
+  stage: test
+  image: golang:1.21
+  before_script:
+    - go install github.com/aryanugroho/deskribe/cli@latest
+  script:
+    - |
+      if [ -n "$DESKRIBE_GENERATE_CMD" ]; then
+        deskribe generate --cmd "$DESKRIBE_GENERATE_CMD"
+      else
+        deskribe generate
+      fi
+    - deskribe diff
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  allow_failure: false

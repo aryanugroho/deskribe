@@ -1,0 +1,76 @@
+name: 'Deskribe Drift Check'
+description: 'Run deskribe generate + diff on every PR. Posts a drift comment if changes are detected.'
+branding:
+  icon: 'book-open'
+  color: 'green'
+
+inputs:
+  version:
+    description: 'Deskribe CLI version to install'
+    required: false
+    default: 'latest'
+  generate-cmd:
+    description: 'Command to boot the application in scan mode (e.g. "go run main.go")'
+    required: false
+    default: ''
+  working-directory:
+    description: 'Working directory for deskribe commands'
+    required: false
+    default: '.'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install Deskribe CLI
+      shell: bash
+      run: |
+        go install github.com/aryanugroho/deskribe/cli@${{ inputs.version }}
+
+    - name: Generate spec
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        if [ -n "${{ inputs.generate-cmd }}" ]; then
+          deskribe generate --cmd "${{ inputs.generate-cmd }}"
+        else
+          deskribe generate
+        fi
+
+    - name: Run diff
+      id: drift
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        OUTPUT=$(deskribe diff 2>&1)
+        echo "$OUTPUT"
+        if echo "$OUTPUT" | grep -q "Clean (No Drift Detected)"; then
+          echo "drifted=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "drifted=true" >> "$GITHUB_OUTPUT"
+          # Save the diff output for the comment
+          echo "$OUTPUT" > /tmp/deskribe-drift.txt
+        fi
+
+    - name: Post PR comment
+      if: steps.drift.outputs.drifted == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        DIFF_BODY=$(cat /tmp/deskribe-drift.txt)
+        COMMENT_BODY=$(cat <<EOF
+        ## ⚡ Deskribe Drift Detected
+
+        This PR introduces structural changes to your API or database schema:
+
+        \`\`\`
+        $DIFF_BODY
+        \`\`\`
+
+        Please review these changes and ensure they are intentional.
+
+        ---
+        *Powered by [Deskribe](https://deskribe.io) · Your codebase is the source of truth*
+        EOF
+        )
+        gh pr comment ${{ github.event.pull_request.number }} --body "$COMMENT_BODY"
