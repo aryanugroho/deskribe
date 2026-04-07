@@ -1,0 +1,25 @@
+{
+  "service": "orders-api",
+  "version": "ed86cf99f1ec1bb5b6288682e2f82ca7ccd55ba0",
+  "generated_at": "2026-04-02T08:38:16.998991+07:00",
+  "api": {
+    "source": "express",
+    "spec": "openapi-3.x",
+    "routes": [
+      { "method": "GET", "path": "/health" },
+      { "method": "POST", "path": "/orders" }
+    ]
+  },
+  "database": {
+    "source": "prisma",
+    "tables": [
+      { "name": "orders", "fields": [{ "name": "id", "type": "string" }] }
+    ],
+    "relations": []
+  },
+  "drift": {
+    "status": "clean",
+    "last_clean_sha": "",
+    "changes": []
+  }
+}
