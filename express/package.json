@@ -1,0 +1,21 @@
+{
+  "name": "@deskribe/express",
+  "version": "0.1.0",
+  "description": "Deskribe runtime adapter for Express.js — captures route registrations for automated documentation",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test dist/adapter.test.js"
+  },
+  "keywords": ["deskribe", "express", "documentation", "openapi"],
+  "license": "MIT",
+  "peerDependencies": {
+    "express": "^4.0.0 || ^5.0.0"
+  },
+  "devDependencies": {
+    "express": "^4.21.0",
+    "@types/express": "^5.0.0",
+    "typescript": "^5.4.0"
+  }
+}
